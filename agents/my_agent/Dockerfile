@@ -1,5 +1,5 @@
-# Use Python 3.11 as the base image
-FROM python:3.11-slim
+# Use Python 3.12 as the base image (ADK supports Python >=3.10)
+FROM python:3.12-slim
 
 # Set working directory
 WORKDIR /app
@@ -20,9 +20,10 @@ COPY agents/my_agent /app/my_agent
 # Set Python path
 ENV PYTHONPATH=/app
 
-# Create a non-root user
+# Create a non-root user for security
 RUN useradd -m -u 1000 adk && chown -R adk:adk /app
 USER adk
 
 # Default command (can be overridden in docker-compose.yml)
+# Use 'adk web' for development UI, 'adk api_server' for production API
 CMD ["adk", "web"]

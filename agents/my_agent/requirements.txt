@@ -1,11 +1,12 @@
-google-adk==1.1.1
-# Required for proprietary models
-litellm>=1.63.11
-# Required for PostgreSQL database connection
-psycopg2-binary>=2.9.9
-# Required by google-adk
-deprecated>=1.2.14
+# Core ADK framework - Updated to latest stable version
+google-adk>=1.24.1
+# Required for multi-model support (OpenAI, Anthropic, etc.)
+litellm>=1.72.0
+# PostgreSQL drivers - psycopg3 with async support handles timezones correctly
+psycopg[binary]>=3.2.0
 # Add your additional dependencies below:
-# requests>=2.31.0
+# requests>=2.32.0
 # beautifulsoup4>=4.12.0
-# numpy>=1.24.0
+# numpy>=2.0.0
+# pydantic>=2.10.0
+# httpx>=0.28.0  # For async HTTP requests in tools

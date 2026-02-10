@@ -1,10 +1,13 @@
-"""My Agent - Main agent module."""
+"""My Agent - Main agent module.
+
+Updated for google-adk v1.24+ with latest patterns.
+"""
 
 import logging
 import os
+from typing import Optional
 
 from google.adk.agents import Agent
-from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import Runner
 from google.adk.sessions import DatabaseSessionService, InMemorySessionService
 
@@ -19,7 +22,11 @@ logger = logging.getLogger(__name__)
 
 
 class SessionManager:
-    """Manages session persistence for the agent."""
+    """Manages session persistence for the agent.
+
+    Uses DatabaseSessionService with fallback to InMemorySessionService.
+    ADK v1.23+ supports automatic session creation.
+    """
 
     def __init__(self):
         """Initialize session service with fallback to in-memory if DB fails."""
@@ -31,7 +38,14 @@ class SessionManager:
             self.service = InMemorySessionService()
 
     async def get_or_create_session(self, user_id: str = DEFAULT_USER_ID) -> str:
-        """Get existing session or create new one for the user."""
+        """Get existing session or create new one for the user.
+
+        Args:
+            user_id: The user identifier for session management
+
+        Returns:
+            The session ID
+        """
         try:
             sessions = self.service.list_sessions(app_name=APP_NAME, user_id=user_id)
 
@@ -63,32 +77,52 @@ session_manager = SessionManager()
 
 
 def create_my_agent() -> Agent:
-    """Create and configure your agent."""
+    """Create and configure your agent.
+
+    Uses gemini-3-pro-preview as the default model. For other models:
+    - gemini-2.5-pro-preview-03-25: More capable, higher latency
+    - gemini-2.0-flash: Previous generation
+    - gpt-4o: OpenAI (requires OPENAI_API_KEY)
+    - claude-3-5-sonnet-20241022: Anthropic (requires ANTHROPIC_API_KEY)
+
+    Returns:
+        Configured Agent instance
+    """
     return Agent(
         name="my_agent",
-        model="gemini-2.0-flash",  # Using Google Gemini
+        # Updated to latest Gemini model (v2.5)
+        model="gemini-3-pro-preview",
         description="A helpful AI assistant",  # TODO: Add your agent's description
         instruction="""You are a helpful AI assistant.
 
-        TODO: Replace this with your agent's specific instructions.
-        Define its expertise, personality, and capabilities.
+        You can help users with a variety of tasks including:
+        - Answering questions
+        - Providing information and explanations
+        - Assisting with problem-solving
+        - Having conversations on various topics
 
-        Example instructions:
-        - What the agent specializes in
-        - How it should interact with users
-        - Any specific guidelines or constraints
-        - Tone and communication style
+        Be helpful, accurate, and concise in your responses.
         """,
-        tools=[],  # TODO: Add your tools here
+        # Tools are automatically wrapped as FunctionTool in ADK v1.24+
+        # Simply pass Python functions directly:
+        tools=[],  # TODO: Add your tools here (e.g., [my_function, another_function])
         sub_agents=[],  # TODO: Add specialized sub-agents here
+        # Optional: Configure output schema for structured responses
+        # output_schema=YourPydanticModel,
+        # Optional: Store responses in session state
+        # output_key="last_response",
     )
 
 
 async def get_runner() -> Runner:
-    """Initialize the ADK runner with session management."""
+    """Initialize the ADK runner with session management.
+
+    Returns:
+        Configured Runner instance
+    """
     logger.info("Initializing My Agent...")
 
-    agent = create_my_agent()  # Get the actual agent instance
+    agent = create_my_agent()
     session_id = await session_manager.get_or_create_session()
 
     runner = Runner(
@@ -101,6 +135,9 @@ async def get_runner() -> Runner:
     return runner
 
 
-# Expose for ADK CLI - CORRECT VERSION
-root_agent = create_my_agent()  # Call the function to create the Agent instance
-runner = get_runner  # Function reference for the runner
+# Expose for ADK CLI
+# root_agent is required - it's the entry point for the agent
+root_agent = create_my_agent()
+
+# runner is a function reference that returns an async Runner
+runner = get_runner
